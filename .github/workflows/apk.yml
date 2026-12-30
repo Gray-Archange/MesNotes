@@ -1,0 +1,30 @@
+name: APK
+on: [push, workflow_dispatch]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Construire
+        run: |
+          unzip -o projet.zip
+          curl -fL -o m.zip https://alphacephei.com/vosk/models/vosk-model-small-fr-0.22.zip
+          unzip -q m.zip
+          mkdir -p src/main/assets
+          mv vosk-model-small-fr-0.22 src/main/assets/model-fr
+          echo fr-022 > src/main/assets/model-fr/uuid
+          gradle assembleDebug --no-daemon
+          cp build/outputs/apk/debug/*.apk MesNotes.apk
+      - name: Publier
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "v${{ github.run_number }}" MesNotes.apk --title "Mes Notes ${{ github.run_number }}" --notes "APK"
